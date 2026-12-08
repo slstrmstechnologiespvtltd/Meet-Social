@@ -1,0 +1,6 @@
+{
+  "name": "Meet Social Media",
+  "description": "Full-scale social networking platform with feeds, stories, reels, real-time messenger, groups, pages, creator monetization, live streaming, and admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,40 @@
+{
+  "project_info": {
+    "project_number": "901712670514",
+    "firebase_url": "https://meet-social-media-india-default-rtdb.firebaseio.com",
+    "project_id": "meet-social-media-india",
+    "storage_bucket": "meet-social-media-india.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:901712670514:android:11e9cc4318b9d1f141b12b",
+        "android_client_info": {
+          "package_name": "com.slstrms.meetsocial"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "901712670514-viocnhepgkg3349vpkh3tr1qjqhh139a.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD2T_kS4Nbw7sL0dGo018Yl5ri-8lHNGvI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "901712670514-viocnhepgkg3349vpkh3tr1qjqhh139a.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

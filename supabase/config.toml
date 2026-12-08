@@ -1,0 +1,7 @@
+project_id = "srbciqrrarvxrtjuyezd"
+
+[functions.push-provider-config]
+verify_jwt = false
+
+[functions.send-test-push]
+verify_jwt = false

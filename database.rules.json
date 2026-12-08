@@ -1,0 +1,655 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      ".indexOn": ["username", "fullName"],
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+        ".validate": "(!newData.exists() && (auth.uid === $uid || root.child('admins').child(auth.uid).exists())) || (newData.hasChildren(['uid', 'fullName', 'username', 'createdAt']) && newData.child('uid').val() === $uid && newData.child('fullName').isString() && newData.child('fullName').val().length >= 1 && newData.child('fullName').val().length <= 80 && newData.child('username').isString() && newData.child('username').val().matches(/^[a-z0-9_\\.]{3,30}$/) && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true) || ((!data.exists() && (!newData.child('verified').exists() || newData.child('verified').val() === false)) || (data.exists() && newData.child('verified').val() === data.child('verified').val()))))"
+      }
+    },
+    "users_private": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "usernames": {
+      "$username": {
+        ".read": "auth != null",
+        ".write": "auth != null && $username.matches(/^[a-z0-9_\\.]{3,30}$/) && ((!data.exists() && newData.val() === auth.uid) || (data.exists() && data.val() === auth.uid && !newData.exists()))"
+      }
+    },
+    "posts": {
+      ".indexOn": ["authorId", "createdAt", "audience", "groupId", "pageId"],
+      ".read": "auth != null",
+      "$postId": {
+        ".write": "auth != null && ((!data.exists() && newData.child('authorId').val() === auth.uid) || (data.exists() && (data.child('authorId').val() === auth.uid || root.child('admins').child(auth.uid).exists())))",
+        ".validate": "!newData.exists() || (newData.hasChildren(['authorId', 'type', 'audience', 'createdAt']) && newData.child('authorId').isString() && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 5000)))"
+      }
+    },
+    "post_reactions": {
+      ".read": "auth != null",
+      "$postId": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "!newData.exists() || newData.val().matches(/^(LIKE|LOVE|HAHA|WOW|SAD|ANGRY)$/)"
+        }
+      }
+    },
+    "comments": {
+      "$postId": {
+        ".indexOn": ["createdAt", "parentCommentId"],
+        ".read": "auth != null",
+        "$commentId": {
+          ".write": "auth != null && ((!data.exists() && newData.child('authorId').val() === auth.uid) || (data.exists() && (data.child('authorId').val() === auth.uid || root.child('admins').child(auth.uid).exists())))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['authorId', 'text', 'createdAt']) && newData.child('text').isString() && newData.child('text').val().length >= 1 && newData.child('text').val().length <= 2000)"
+        }
+      }
+    },
+    "friends": {
+      "$uid": {
+        ".read": "auth != null",
+        "$friendUid": {
+          ".write": "auth != null && (auth.uid === $uid || auth.uid === $friendUid)"
+        }
+      }
+    },
+    "friend_requests": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$requestId": {
+          ".write": "auth != null && (auth.uid === $uid || auth.uid === $requestId || newData.child('fromUid').val() === auth.uid || data.child('fromUid').val() === auth.uid)"
+        }
+      }
+    },
+    "sent_friend_requests": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$targetUid": {
+          ".write": "auth != null && (auth.uid === $uid || auth.uid === $targetUid)"
+        }
+      }
+    },
+    "followers": {
+      "$uid": {
+        ".read": "auth != null",
+        "$followerUid": {
+          ".write": "auth != null && auth.uid === $followerUid"
+        }
+      }
+    },
+    "following": {
+      "$uid": {
+        ".read": "auth != null",
+        "$followingUid": {
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      }
+    },
+    "stories": {
+      ".read": "auth != null",
+      "$uid": {
+        ".indexOn": ["expiresAt", "createdAt"],
+        "$storyId": {
+          ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists())"
+        }
+      }
+    },
+    "story_views": {
+      "$storyId": {
+        ".read": "auth != null",
+        "$viewerUid": {
+          ".write": "auth != null && auth.uid === $viewerUid"
+        }
+      }
+    },
+    "chats": {
+      "$chatId": {
+        "messages": {
+          ".indexOn": ["createdAt"],
+          ".read": "auth != null && root.child('chat_members').child($chatId).child(auth.uid).exists()",
+          "$messageId": {
+            ".write": "auth != null && root.child('chat_members').child($chatId).child(auth.uid).exists() && ((!data.exists() && newData.child('senderUid').val() === auth.uid) || (data.exists() && data.child('senderUid').val() === auth.uid))"
+          }
+        },
+        "typing": {
+          ".read": "auth != null && root.child('chat_members').child($chatId).child(auth.uid).exists()",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('chat_members').child($chatId).child(auth.uid).exists()"
+          }
+        }
+      }
+    },
+    "chat_members": {
+      "$chatId": {
+        ".read": "auth != null && data.child(auth.uid).exists()",
+        "$uid": {
+          ".write": "auth != null && (auth.uid === $uid || root.child('chat_members').child($chatId).child(auth.uid).exists())"
+        }
+      }
+    },
+    "notifications": {
+      "$uid": {
+        ".indexOn": ["createdAt", "read"],
+        ".read": "auth != null && auth.uid === $uid",
+        "$notificationId": {
+          ".write": "auth != null && (auth.uid === $uid || !data.exists())"
+        }
+      }
+    },
+    "fcm_tokens": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$deviceId": {
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      }
+    },
+    "groups": {
+      ".indexOn": ["ownerId", "privacy", "category"],
+      ".read": "auth != null",
+      "$groupId": {
+        ".write": "auth != null && ((!data.exists() && newData.child('ownerId').val() === auth.uid) || (data.exists() && (data.child('ownerId').val() === auth.uid || root.child('group_members').child($groupId).child(auth.uid).val() === 'ADMIN' || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))))"
+      }
+    },
+    "group_members": {
+      "$groupId": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && (auth.uid === $uid || root.child('groups').child($groupId).child('ownerId').val() === auth.uid || root.child('group_members').child($groupId).child(auth.uid).val() === 'ADMIN' || root.child('group_members').child($groupId).child(auth.uid).val() === 'MODERATOR')"
+        }
+      }
+    },
+    "group_join_requests": {
+      "$groupId": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && (auth.uid === $uid || root.child('groups').child($groupId).child('ownerId').val() === auth.uid || root.child('group_members').child($groupId).child(auth.uid).val() === 'ADMIN')"
+        }
+      }
+    },
+    "group_posts": {
+      "$groupId": {
+        ".indexOn": ["createdAt"],
+        ".read": "auth != null",
+        "$postId": {
+          ".write": "auth != null && (newData.child('authorId').val() === auth.uid || data.child('authorId').val() === auth.uid || root.child('groups').child($groupId).child('ownerId').val() === auth.uid || root.child('group_members').child($groupId).child(auth.uid).val() === 'ADMIN' || root.child('admins').child(auth.uid).exists())"
+        }
+      }
+    },
+    "pages": {
+      ".indexOn": ["ownerId", "category", "username"],
+      ".read": "auth != null",
+      "$pageId": {
+        ".write": "auth != null && ((!data.exists() && newData.child('ownerId').val() === auth.uid) || (data.exists() && (data.child('ownerId').val() === auth.uid || root.child('page_admins').child($pageId).child(auth.uid).exists() || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))))"
+      }
+    },
+    "page_followers": {
+      "$pageId": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      }
+    },
+    "page_admins": {
+      "$pageId": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && (auth.uid === $uid || root.child('pages').child($pageId).child('ownerId').val() === auth.uid || root.child('admins').child(auth.uid).exists())"
+        }
+      }
+    },
+    "page_reviews": {
+      "$pageId": {
+        ".read": "auth != null",
+        "$reviewId": {
+          ".write": "auth != null && ((!data.exists() && newData.child('authorUid').val() === auth.uid) || data.child('authorUid').val() === auth.uid)"
+        }
+      }
+    },
+    "businesses": {
+      ".indexOn": ["ownerId", "category"],
+      ".read": "auth != null",
+      "$businessId": {
+        ".write": "auth != null && ((!data.exists() && newData.child('ownerId').val() === auth.uid) || (data.exists() && (data.child('ownerId').val() === auth.uid || root.child('business_admins').child($businessId).child(auth.uid).exists() || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))))"
+      }
+    },
+    "business_admins": {
+      "$businessId": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && (auth.uid === $uid || root.child('businesses').child($businessId).child('ownerId').val() === auth.uid || root.child('admins').child(auth.uid).exists())"
+        }
+      }
+    },
+    "business_products": {
+      "$businessId": {
+        ".read": "auth != null",
+        "$productId": {
+          ".write": "auth != null && (root.child('businesses').child($businessId).child('ownerId').val() === auth.uid || root.child('business_admins').child($businessId).child(auth.uid).exists())"
+        }
+      }
+    },
+    "business_reviews": {
+      "$businessId": {
+        ".read": "auth != null",
+        "$reviewId": {
+          ".write": "auth != null && ((!data.exists() && newData.child('authorUid').val() === auth.uid) || data.child('authorUid').val() === auth.uid)"
+        }
+      }
+    },
+    "events": {
+      ".indexOn": ["organizerUid", "startAtMillis", "visibility"],
+      ".read": "auth != null",
+      "$eventId": {
+        ".write": "auth != null && ((!data.exists() && newData.child('organizerUid').val() === auth.uid) || (data.exists() && (data.child('organizerUid').val() === auth.uid || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))))"
+      }
+    },
+    "event_attendees": {
+      "$eventId": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      }
+    },
+    "event_invitations": {
+      "$eventId": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null"
+        }
+      }
+    },
+    "group_chats": {
+      ".read": "auth != null",
+      "$chatId": {
+        "messages": {
+          ".indexOn": ["createdAt"],
+          ".read": "auth != null && root.child('group_chat_members').child($chatId).child(auth.uid).exists()",
+          "$messageId": {
+            ".write": "auth != null && root.child('group_chat_members').child($chatId).child(auth.uid).exists() && ((!data.exists() && newData.child('senderUid').val() === auth.uid) || (data.exists() && (data.child('senderUid').val() === auth.uid || root.child('group_chat_members').child($chatId).child(auth.uid).val() === 'ADMIN' || !newData.child('pinned').exists() || newData.child('reactions').exists())))"
+          }
+        },
+        "typing": {
+          ".read": "auth != null && root.child('group_chat_members').child($chatId).child(auth.uid).exists()",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('group_chat_members').child($chatId).child(auth.uid).exists()"
+          }
+        },
+        ".write": "auth != null && ((!data.exists() && newData.child('creatorUid').val() === auth.uid) || root.child('group_chat_members').child($chatId).child(auth.uid).exists() || root.child('admins').child(auth.uid).exists())"
+      }
+    },
+    "group_chat_members": {
+      "$chatId": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && (auth.uid === $uid || root.child('group_chats').child($chatId).child('creatorUid').val() === auth.uid || root.child('group_chat_members').child($chatId).child(auth.uid).val() === 'ADMIN')"
+        }
+      }
+    },
+    "reels": {
+      ".indexOn": ["authorId", "createdAt", "views"],
+      ".read": "auth != null",
+      "$reelId": {
+        ".write": "auth != null && ((!data.exists() && newData.child('authorId').val() === auth.uid) || (data.exists() && (data.child('authorId').val() === auth.uid || root.child('admins').child(auth.uid).exists())))"
+      }
+    },
+    "saved_posts": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$postId": {
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      }
+    },
+    "creator_accounts": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+      }
+    },
+    "monetization_programs": {
+      ".read": "auth != null",
+      "$programId": {
+        ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+      }
+    },
+    "monetization_rules": {
+      ".read": "auth != null",
+      "$programId": {
+        "$ruleId": {
+          ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+        }
+      }
+    },
+    "creator_earnings": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists())",
+        ".write": false
+      }
+    },
+    "withdrawals": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists())",
+        ".write": false
+      }
+    },
+    "advertisements": {
+      ".read": "auth != null",
+      "$adId": {
+        ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+      }
+    },
+    "ad_campaigns": {
+      ".read": "auth != null",
+      "$campaignId": {
+        ".write": "auth != null && ((!data.exists() && newData.child('advertiserUid').val() === auth.uid && newData.child('status').val() === 'PENDING_APPROVAL') || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+      }
+    },
+    "subscriptions": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists())",
+        ".write": false
+      }
+    },
+    "virtual_gifts": {
+      ".read": "auth != null",
+      "$giftId": {
+        ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+      }
+    },
+    "gift_transactions": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+      ".write": false
+    },
+    "verification_requests": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+        ".write": "auth != null && ((auth.uid === $uid && newData.child('uid').val() === auth.uid && (newData.child('status').val() === 'PENDING' || newData.child('status').val() === 'SUBMITTED' || newData.child('status').val() === 'UNDER_REVIEW')) || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+      }
+    },
+    "verification_badges": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+      }
+    },
+    "verification_settings": {
+      ".read": "auth != null",
+      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+    },
+    "user_profiles": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+      }
+    },
+    "global_limits": {
+      ".read": "auth != null",
+      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+    },
+    "user_limits": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+      }
+    },
+    "daily_usage": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+        ".write": false
+      }
+    },
+    "onboarding_config": {
+      ".read": true,
+      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+    },
+    "splash_config": {
+      ".read": true,
+      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+    },
+    "app_update_config": {
+      ".read": true,
+      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+    },
+    "app_versions": {
+      ".read": "auth != null",
+      "$versionKey": {
+        ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+      }
+    },
+    "supabase_config_public": {
+      ".read": "auth != null",
+      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+    },
+    "feed_config": {
+      ".read": "auth != null",
+      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+    },
+    "feed_seen": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$postId": {
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      }
+    },
+    "feed_impressions": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists())",
+        "$postId": {
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      }
+    },
+    "sponsored_posts": {
+      ".read": "auth != null",
+      "$sponsoredId": {
+        ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+      }
+    },
+    "admin_notices": {
+      ".read": "auth != null",
+      "$noticeId": {
+        ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+      }
+    },
+    "notification_preferences": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "reports": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+      "$reportId": {
+        ".write": "auth != null && ((!data.exists() && newData.child('reporterUid').val() === auth.uid) || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+      }
+    },
+    "feed_cache": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "feed_preferences": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "feed_metrics": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+      "$metricId": {
+        ".write": "auth != null"
+      }
+    },
+    "system_metrics": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+      "$metricId": {
+        ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+      }
+    },
+    "admin_settings": {
+      ".read": "auth != null",
+      "$settingId": {
+        ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+      }
+    },
+    "admin_audit_logs": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+      "$logId": {
+        ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+      }
+    },
+    "marketplace": {
+      ".indexOn": ["sellerUid", "category", "createdAt"],
+      ".read": "auth != null",
+      "$listingId": {
+        ".write": "auth != null && ((!data.exists() && newData.child('sellerUid').val() === auth.uid) || (data.exists() && (data.child('sellerUid').val() === auth.uid || root.child('admins').child(auth.uid).exists())))"
+      }
+    },
+    "jobs": {
+      ".indexOn": ["posterUid", "createdAt"],
+      ".read": "auth != null",
+      "$jobId": {
+        ".write": "auth != null && ((!data.exists() && newData.child('posterUid').val() === auth.uid) || (data.exists() && (data.child('posterUid').val() === auth.uid || root.child('admins').child(auth.uid).exists())))"
+      }
+    },
+    "fundraisers": {
+      ".indexOn": ["organizerUid", "createdAt"],
+      ".read": "auth != null",
+      "$fundraiserId": {
+        ".write": "auth != null"
+      }
+    },
+    "donations": {
+      "$fundraiserId": {
+        ".read": "auth != null",
+        "$donationId": {
+          ".write": "auth != null && newData.child('donorUid').val() === auth.uid"
+        }
+      }
+    },
+    "activity_logs": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$logId": {
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      }
+    },
+    "watch_history": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$itemId": {
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      }
+    },
+    "profile_views": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$viewerUid": {
+          ".write": "auth != null && auth.uid === $viewerUid"
+        }
+      }
+    },
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+      }
+    },
+    "user_presence": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "reel_view_settings": {
+      ".read": "auth != null",
+      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+    },
+    "reel_view_dedup": {
+      ".read": false,
+      ".write": false
+    },
+    "reel_view_ratelimit": {
+      ".read": false,
+      ".write": false
+    },
+    "user_metrics": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": false
+      }
+    },
+    "push_provider_config": {
+      ".read": "auth != null",
+      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+      ".validate": "!newData.child('oneSignalRestApiKey').exists() && !newData.child('restApiKey').exists() && !newData.child('secret').exists()"
+    },
+    "push_delivery_logs": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+      ".write": false
+    },
+    "performance_metrics": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+      ".write": false
+    },
+    "crash_reports": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+      ".write": false
+    },
+    "share_config": {
+      ".read": true,
+      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+    },
+    "reel_likes": {
+      ".read": "auth != null",
+      "$reelId": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      }
+    },
+    "star_packages": {
+      ".read": "auth != null",
+      "$packageId": {
+        ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+      }
+    },
+    "manual_payment_settings": {
+      ".read": "auth != null",
+      ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))"
+    },
+    "manual_payment_requests": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+      "$requestId": {
+        ".read": "auth != null && (data.child('uid').val() === auth.uid || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+        ".write": false
+      }
+    },
+    "stars_wallets": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+        ".write": false
+      }
+    },
+    "star_transactions": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).exists() || (auth.token.email === 'slstrmstechnologies@gmail.com' && auth.token.email_verified === true))",
+        ".write": false
+      }
+    }
+  }
+}
